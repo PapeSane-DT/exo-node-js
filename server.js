@@ -1,87 +1,110 @@
-const express= require('express');
-const app=express();
+const express = require('express');
+const app = express();
 app.use(express.json());
-const mysql=require('mysql2');
+const mysql = require('mysql2');
 
-const BDD=mysql.createConnection({
-    root:"localhost",
-    user:"root",
-    password:"Etudiant@2025",
-    dbname:"magasin_db"
-
+// Connexion MySQL
+const BDD = mysql.createConnection({
+    host: "localhost",
+    user: "root",
+    password: "Etudiant@2025",
+    database: "magasin_db"
 });
-BDD.connect((err)=>{
-    if(err) throw(err)
-    console.log('Connecté a la BDD');
-})
-app.get('/',(req,res)=>{
+
+BDD.connect(err => {
+    if (err) throw err;
+    console.log("Connecté à la BDD");
+});
+
+// Route test
+app.get('/', (req, res) => {
     res.send("Bienvenue");
-})
-const requeteSql=`
-create table if not existes produits(
-    id  INT auto_incremente primary key,
-    nom  VARCHAR(100),  
-    prix  DECIMAL(10,2), 
-    quantite  INT,  
-    categorie  VARCHAR(50), 
-    date_ajout  TIMESTAMP, valeur par défaut CURRENT_TIMESTAMP 
+});
+
+// Création de la table
+const requeteSql = `
+CREATE TABLE IF NOT EXISTS produits (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100),
+    prix DECIMAL(10,2),
+    quantite INT,
+    categorie VARCHAR(50),
+    date_ajout TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
-`
-BDD.query(requeteSql,(err)=>{
-    console.log("Table créée avec succés !");
-}) 
-app.post('/produits',(req,res)=>{
-    const nom= req.body.nom;
-    const prix= req.body.prix;
-    const quantite= req.body.quantite;
-    const categorie= req.body.categorie;
-    const   date_ajout = req.body.date_ajout;
-    const sql= "insert into produits(nom,prix,quantite,categorie,date_ajout) values(?,?,?,?,?)";
+`;
 
-    BDD.query(sql, [nom, prix,quantite, categorie, date_ajout], (err,resultat)=> {
-    if(err) throw err;
-    res.status(201).json({
-        id:resultat.insertId,
-        nom,
-        prix,
-        quantite,
-        categorie,
-        date_ajout
-    });
-})
-app.put("/produits/:id", (req, res) => {
-    const id = req.params.id;
-    const { nom, prix, quantite, categorie,date_ajout } = req.body;
+BDD.query(requeteSql, (err) => {
+    if (err) throw err;
+    console.log("Table créée avec succès !");
+});
 
-    const sql = "UPDATE Vehicule SET nom = ?, prix = ?, quantite = ?, categorie = ? WHERE id = ?";
-    
-    myBDD.query(sql, [  nom, prix, quantite, categorie,date_ajout,id], (err, resultat) => {
-        if(err) throw err;
-        if(resultat.affectedRows === 0){
-            return res.status(404).json({ message: "Produits non trouvée" });
-        }
-        res.json({ message: "Produit mise à jour avec succès", id,nom, prix, quantite, categorie,date_ajout });
+// Ajouter un produit
+app.post('/produits', (req, res) => {
+    const { nom, prix, quantite, categorie, date_ajout } = req.body;
+
+    const sql = "INSERT INTO produits (nom, prix, quantite, categorie, date_ajout) VALUES (?, ?, ?, ?, ?)";
+
+    BDD.query(sql, [nom, prix, quantite, categorie, date_ajout], (err, resultat) => {
+        if (err) throw err;
+
+        res.status(201).json({
+            id: resultat.insertId,
+            nom,
+            prix,
+            quantite,
+            categorie,
+            date_ajout
+        });
     });
 });
-// Supprimer un véhicule par son id
-app.delete("/produits/:id", (req, res) => {
-    const id = req.params.id;
-    
-    const sql = "DELETE FROM Vehicule WHERE id = ?";
-    
-    myBDD.query(sql, [id], (err, resultat) => {
-        if(err) throw err;
-        if(resultat.affectedRows === 0){
-            return res.status(404).json({ message: "produits non trouvée" });
-        }
-        res.json({ message: "produit supprimée avec succès", id });
+// Afficher tous les produits
+app.get('/produits', (req, res) => {
+    const sql = "SELECT * FROM produits";
+
+    BDD.query(sql, (err, resultat) => {
+        if (err) throw err;
+
+        res.json(resultat); 
     });
 });
 
 
-})
+// Modifier un produit
+app.put('/produits/:id', (req, res) => {
+    const id = req.params.id;
+    const { nom, prix, quantite, categorie, date_ajout } = req.body;
 
+    const sql = "UPDATE produits SET nom=?, prix=?, quantite=?, categorie=?, date_ajout=? WHERE id=?";
 
-app.listen(3000,()=>{
-    console.log("Connexion au port :3000");
-})
+    BDD.query(sql, [nom, prix, quantite, categorie, date_ajout, id], (err, resultat) => {
+        if (err) throw err;
+
+        if (resultat.affectedRows === 0) {
+            return res.status(404).json({ message: "Produit non trouvé" });
+        }
+
+        res.json({ message: "Produit mis à jour avec succès", id });
+    });
+});
+
+// Supprimer un produit
+app.delete('/produits/:id', (req, res) => {
+    const id = req.params.id;
+
+    const sql = "DELETE FROM produits WHERE id=?";
+
+    BDD.query(sql, [id], (err, resultat) => {
+        if (err) throw err;
+
+        if (resultat.affectedRows === 0) {
+            return res.status(404).json({ message: "Produit non trouvé" });
+        }
+
+        res.json({ message: "Produit supprimé avec succès", id });
+    });
+});
+
+// Lancement du serveur
+app.listen(3000, () => {
+    console.log("Serveur lancé sur http://localhost:3000");
+});
